@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发货数据录入系统</title>
+    <script src="https://cdn.tailwindcss.com/3.3.3"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #e6f0fa 0%, #f0f7ff 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .form-container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(231, 8, 8, 0.08);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .form-header {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+        
+        .form-body {
+            padding: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #1e293b;
+            font-size: 0.95rem;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            background-color: white;
+        }
+        
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' class='h-5 w-5' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.5em;
+        }
+        
+        .form-input[readonly] {
+            background-color: #f8fafc;
+            cursor: not-allowed;
+            border-color: #cbd5e1;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-input.error, .form-select.error {
+            border-color: #ef4444;
+        }
+        
+        .error-message {
+            color: #ef4444;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .management-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 0.5rem 0.75rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            transition: all 0.2s ease;
+        }
+        
+        .add-btn {
+            background-color: #10b981;
+            color: white;
+        }
+        
+        .add-btn:hover {
+            background-color: #059669;
+        }
+        
+        .delete-btn {
+            background-color: #ef4444;
+            color: white;
+        }
+        
+        .delete-btn:hover {
+            background-color: #dc2626;
+        }
+        
+        .delete-btn:disabled {
+            background-color: #fecaca;
+            cursor: not-allowed;
+        }
+        
+        .setting-btn {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .setting-btn:hover {
+            background-color: #4f46e5;
+        }
+        
+        .setting-btn:disabled {
+            background-color: #c7d2fe;
+            cursor: not-allowed;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1001;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            padding: 1.5rem;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            margin-top: 1.25rem;
+        }
+        
+        .cancel-btn {
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+        
+        .confirm-btn {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 0.875rem;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .success-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+            z-index: 1000;
+            text-align: center;
+            animation: slideIn 0.3s ease-out;
+            max-width: 300px;
+            width: 90%;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .form-body {
+                padding: 1.5rem;
+            }
+            
+            .management-group {
+                flex-direction: column;
+            }
+            
+            .action-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="form-header">
+            <h2 class="text-2xl font-bold"><i class="fas fa-box mr-2"></i>发货数据录入</h2>
+        </div>
+        
+        <div class="form-body">
+            <form id="shippingForm">
+                <div class="form-group">
+                    <label for="orderNumber" class="form-label">
+                        订单编号 <span class="required-mark">*</span>
+                    </label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="orderNumber" 
+                            class="form-input" 
+                            placeholder="选择客户后自动生成" 
+                            required
+                            readonly
+                        >
+                        <i class="fas fa-file-invoice form-icon"></i>
+                    </div>
+                    <div class="error-message" id="orderNumberError"></div>
+                    <div class="text-sm text-gray-500 mt-1">
+                        <i class="fas fa-info-circle mr-1"></i> 订单编号格式：6位数（如000123），选择客户后自动生成
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="customerName" class="form-label">
+                        客户名称 <span class="required-mark">*</span>
+                    </label>
+                    <div class="input-wrapper">
+                        <select 
+                            id="customerName" 
+                            class="form-select" 
+                            required
+                        >
+                            <option value="">-- 请选择客户 --</option>
+                        </select>
+                        <i class="fas fa-user form-icon"></i>
+                    </div>
+                    <div class="error-message" id="customerNameError"></div>
+                    
+                    <div class="management-group">
+                        <button type="button" class="action-btn add-btn" id="addCustomerBtn">
+                            <i class="fas fa-plus"></i> 添加客户
+                        </button>
+                        <button type="button" class="action-btn delete-btn" id="deleteCustomerBtn" disabled>
+                            <i class="fas fa-trash"></i> 删除选中客户
+                        </button>
+                        <button type="button" class="action-btn setting-btn" id="setInitialNumberBtn" disabled>
+                            <i class="fas fa-sliders-h"></i> 设置初始编号
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="productName" class="form-label">
+                        商品名称 <span class="required-mark">*</span>
+                    </label>
+                    <div class="input-wrapper">
+                        <select 
+                            id="productName" 
+                            class="form-select" 
+                            required
+                        >
+                            <option value="">-- 请选择商品 --</option>
+                        </select>
+                        <i class="fas fa-shopping-bag form-icon"></i>
+                    </div>
+                    <div class="error-message" id="productNameError"></div>
+                    
+                    <div class="management-group">
+                        <button type="button" class="action-btn add-btn" id="addProductBtn">
+                            <i class="fas fa-plus"></i> 添加商品
+                        </button>
+                        <button type="button" class="action-btn delete-btn" id="deleteProductBtn" disabled>
+                            <i class="fas fa-trash"></i> 删除选中商品
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="quantity" class="form-label">
+                        数量 <span class="required-mark">*</span>
+                    </label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="number" 
+                            id="quantity" 
+                            class="form-input" 
+                            placeholder="请输入数量" 
+                            required
+                            min="1"
+                            step="1"
+                        >
+                        <i class="fas fa-calculator form-icon"></i>
+                    </div>
+                    <div class="error-message" id="quantityError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="shippingDate" class="form-label">
+                        发货日期 <span class="required-mark">*</span>
+                    </label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="date" 
+                            id="shippingDate" 
+                            class="form-input" 
+                            required
+                        >
+                        <i class="fas fa-calendar-alt form-icon"></i>
+                    </div>
+                    <div class="error-message" id="shippingDateError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="remarks" class="form-label">
+                        备注
+                    </label>
+                    <textarea 
+                        id="remarks" 
+                        class="form-input" 
+                        rows="3" 
+                        placeholder="请输入备注信息（可选）"
+                    ></textarea>
+                </div>
+                
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-paper-plane"></i> 提交并打印
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 添加客户模态框 -->
+    <div class="modal-overlay" id="addCustomerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加新客户</h3>
+                <button type="button" class="close-modal" id="closeCustomerModalBtn">&times;</button>
+            </div>
+            <div class="form-group">
+                <label for="newCustomerName" class="form-label">客户名称</label>
+                <input 
+                    type="text" 
+                    id="newCustomerName" 
+                    class="form-input" 
+                    placeholder="请输入新客户名称" 
+                    required
+                >
+                <div class="error-message" id="newCustomerError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="action-btn cancel-btn" id="cancelAddCustomerBtn">取消</button>
+                <button type="button" class="action-btn confirm-btn" id="confirmAddCustomerBtn">确认添加</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 设置初始编号模态框 -->
+    <div class="modal-overlay" id="initialNumberModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">设置客户初始订单编号</h3>
+                <button type="button" class="close-modal" id="closeInitialNumberModalBtn">&times;</button>
+            </div>
+            <div class="form-group">
+                <label id="currentCustomerLabel" class="form-label">当前客户：<span id="currentCustomerName">--</span></label>
+                <label for="initialNumberInput" class="form-label mt-2">初始订单编号（6位数字）</label>
+                <input 
+                    type="text" 
+                    id="initialNumberInput" 
+                    class="form-input" 
+                    placeholder="请输入6位数字（如001234）" 
+                    required
+                    pattern="\d{6}"
+                    maxlength="6"
+                >
+                <div class="error-message" id="initialNumberError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="action-btn cancel-btn" id="cancelInitialNumberBtn">取消</button>
+                <button type="button" class="action-btn confirm-btn" id="confirmInitialNumberBtn">确认设置</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加商品模态框 -->
+    <div class="modal-overlay" id="addProductModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">添加新商品</h3>
+                <button type="button" class="close-modal" id="closeProductModalBtn">&times;</button>
+            </div>
+            <div class="form-group">
+                <label for="newProductName" class="form-label">商品名称</label>
+                <input 
+                    type="text" 
+                    id="newProductName" 
+                    class="form-input" 
+                    placeholder="请输入新商品名称" 
+                    required
+                >
+                <div class="error-message" id="newProductError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="action-btn cancel-btn" id="cancelAddProductBtn">取消</button>
+                <button type="button" class="action-btn confirm-btn" id="confirmAddProductBtn">确认添加</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('shippingForm');
+            const customerSelect = document.getElementById('customerName');
+            const productSelect = document.getElementById('productName');
+            const orderNumberInput = document.getElementById('orderNumber');
+            
+            // 数据存储键名
+            const CUSTOMER_LIST_KEY = 'customerList';
+            const PRODUCT_LIST_KEY = 'productList'; // 新增：商品列表存储键
+            const SHIPPING_DATA_KEY = 'shippingData';
+            const CUSTOMER_LAST_ORDER_KEY = 'customerLastOrderNumbers';
+            
+            // 数据存储结构
+            let customerList = [];
+            let productList = []; // 新增：商品列表
+            let customerLastOrderNumbers = {};
+            
+            // 初始化应用
+            function initApp() {
+                initData();
+                setupEventListeners();
+            }
+            
+            // 初始化数据
+            function initData() {
+                initCustomerList();
+                initProductList(); // 新增：初始化商品列表
+                initCustomerLastOrderNumbers();
+                renderCustomerSelect();
+                renderProductSelect(); // 新增：渲染商品选择框
+                setDefaultDate();
+            }
+            
+            // 初始化客户列表
+            function initCustomerList() {
+                const savedCustomers = localStorage.getItem(CUSTOMER_LIST_KEY);
+                customerList = savedCustomers ? JSON.parse(savedCustomers) : ['示例客户A', '示例客户B', '示例客户C'];
+                saveCustomerList();
+            }
+            
+            // 新增：初始化商品列表
+            function initProductList() {
+                const savedProducts = localStorage.getItem(PRODUCT_LIST_KEY);
+                productList = savedProducts ? JSON.parse(savedProducts) : ['商品A', '商品B', '商品C', '商品D'];
+                saveProductList();
+            }
+            
+            // 初始化客户最新订单编号记录
+            function initCustomerLastOrderNumbers() {
+                const savedData = localStorage.getItem(CUSTOMER_LAST_ORDER_KEY);
+                
+                if (savedData) {
+                    customerLastOrderNumbers = JSON.parse(savedData);
+                    
+                    customerList.forEach(customer => {
+                        if (!customerLastOrderNumbers[customer]) {
+                            customerLastOrderNumbers[customer] = "000000";
+                        }
+                    });
+                } else {
+                    customerList.forEach(customer => {
+                        customerLastOrderNumbers[customer] = "000000";
+                    });
+                }
+                
+                saveCustomerLastOrderNumbers();
+            }
+            
+            // 保存客户列表
+            function saveCustomerList() {
+                localStorage.setItem(CUSTOMER_LIST_KEY, JSON.stringify(customerList));
+            }
+            
+            // 新增：保存商品列表
+            function saveProductList() {
+                localStorage.setItem(PRODUCT_LIST_KEY, JSON.stringify(productList));
+            }
+            
+            // 保存客户最新订单编号
+            function saveCustomerLastOrderNumbers() {
+                localStorage.setItem(CUSTOMER_LAST_ORDER_KEY, JSON.stringify(customerLastOrderNumbers));
+            }
+            
+            // 渲染客户下拉选择框
+            function renderCustomerSelect() {
+                const currentValue = customerSelect.value;
+                customerSelect.innerHTML = '<option value="">-- 请选择客户 --</option>';
+                
+                customerList.forEach(customer => {
+                    const option = document.createElement('option');
+                    option.value = customer;
+                    option.textContent = customer;
+                    customerSelect.appendChild(option);
+                });
+                
+                if (currentValue && customerList.includes(currentValue)) {
+                    customerSelect.value = currentValue;
+                    updateCustomerActionButtonsState();
+                    generateOrderNumber();
+                } else {
+                    orderNumberInput.value = '';
+                    updateCustomerActionButtonsState();
+                }
+            }
+            
+            // 新增：渲染商品下拉选择框
+            function renderProductSelect() {
+                const currentValue = productSelect.value;
+                productSelect.innerHTML = '<option value="">-- 请选择商品 --</option>';
+                
+                productList.forEach(product => {
+                    const option = document.createElement('option');
+                    option.value = product;
+                    option.textContent = product;
+                    productSelect.appendChild(option);
+                });
+                
+                if (currentValue && productList.includes(currentValue)) {
+                    productSelect.value = currentValue;
+                }
+                
+                updateProductActionButtonsState();
+            }
+            
+            // 更新客户操作按钮状态
+            function updateCustomerActionButtonsState() {
+                const hasSelectedCustomer = !!customerSelect.value;
+                document.getElementById('deleteCustomerBtn').disabled = !hasSelectedCustomer;
+                document.getElementById('setInitialNumberBtn').disabled = !hasSelectedCustomer;
+                
+                if (hasSelectedCustomer) {
+                    document.getElementById('currentCustomerName').textContent = customerSelect.value;
+                    document.getElementById('initialNumberInput').value = customerLastOrderNumbers[customerSelect.value] || "000000";
+                }
+            }
+            
+            // 新增：更新商品操作按钮状态
+            function updateProductActionButtonsState() {
+                const hasSelectedProduct = !!productSelect.value;
+                document.getElementById('deleteProductBtn').disabled = !hasSelectedProduct;
+            }
+            
+            // 设置默认日期为今天
+            function setDefaultDate() {
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('shippingDate').value = today;
+            }
+            
+            // 生成订单编号
+            function generateOrderNumber() {
+                const selectedCustomer = customerSelect.value;
+                if (!selectedCustomer) {
+                    orderNumberInput.value = '';
+                    return;
+                }
+                
+                const lastNumberStr = customerLastOrderNumbers[selectedCustomer] || "000000";
+                const lastNumber = parseInt(lastNumberStr, 10);
+                const newNumber = lastNumber + 1;
+                const newNumberStr = String(newNumber).padStart(6, '0');
+                
+                orderNumberInput.value = newNumberStr;
+            }
+            
+            // 添加客户
+            function addCustomer(name) {
+                if (!name.trim()) {
+                    showError(document.getElementById('newCustomerName'), document.getElementById('newCustomerError'), '客户名称不能为空');
+                    return false;
+                }
+                
+                if (customerList.includes(name.trim())) {
+                    showError(document.getElementById('newCustomerName'), document.getElementById('newCustomerError'), '该客户已存在');
+                    return false;
+                }
+                
+                const newCustomer = name.trim();
+                customerList.push(newCustomer);
+                customerLastOrderNumbers[newCustomer] = "000000";
+                
+                saveCustomerList();
+                saveCustomerLastOrderNumbers();
+                
+                renderCustomerSelect();
+                hideAddCustomerModal();
+                
+                return true;
+            }
+            
+            // 新增：添加商品
+            function addProduct(name) {
+                if (!name.trim()) {
+                    showError(document.getElementById('newProductName'), document.getElementById('newProductError'), '商品名称不能为空');
+                    return false;
+                }
+                
+                if (productList.includes(name.trim())) {
+                    showError(document.getElementById('newProductName'), document.getElementById('newProductError'), '该商品已存在');
+                    return false;
+                }
+                
+                const newProduct = name.trim();
+                productList.push(newProduct);
+                saveProductList();
+                
+                renderProductSelect();
+                hideAddProductModal();
+                
+                return true;
+            }
+            
+            // 删除选中客户
+            function deleteSelectedCustomer() {
+                const selectedCustomer = customerSelect.value;
+                if (!selectedCustomer) return;
+                
+                customerList = customerList.filter(customer => customer !== selectedCustomer);
+                delete customerLastOrderNumbers[selectedCustomer];
+                
+                saveCustomerList();
+                saveCustomerLastOrderNumbers();
+                
+                renderCustomerSelect();
+                customerSelect.value = '';
+                orderNumberInput.value = '';
+                updateCustomerActionButtonsState();
+            }
+            
+            // 新增：删除选中商品
+            function deleteSelectedProduct() {
+                const selectedProduct = productSelect.value;
+                if (!selectedProduct) return;
+                
+                productList = productList.filter(product => product !== selectedProduct);
+                saveProductList();
+                
+                renderProductSelect();
+                productSelect.value = '';
+                updateProductActionButtonsState();
+            }
+            
+            // 设置客户初始订单编号
+            function setCustomerInitialNumber(customer, initialNumber) {
+                if (!/^\d{6}$/.test(initialNumber)) {
+                    showError(document.getElementById('initialNumberInput'), document.getElementById('initialNumberError'), '请输入有效的6位数字');
+                    return false;
+                }
+                
+                customerLastOrderNumbers[customer] = initialNumber;
+                saveCustomerLastOrderNumbers();
+                
+                if (customerSelect.value === customer) {
+                    generateOrderNumber();
+                }
+                
+                hideInitialNumberModal();
+                return true;
+            }
+            
+            // 显示添加客户模态框
+            function showAddCustomerModal() {
+                document.getElementById('addCustomerModal').classList.add('active');
+                document.getElementById('newCustomerName').value = '';
+                document.getElementById('newCustomerError').textContent = '';
+                setTimeout(() => document.getElementById('newCustomerName').focus(), 300);
+            }
+            
+            // 隐藏添加客户模态框
+            function hideAddCustomerModal() {
+                document.getElementById('addCustomerModal').classList.remove('active');
+            }
+            
+            // 新增：显示添加商品模态框
+            function showAddProductModal() {
+                document.getElementById('addProductModal').classList.add('active');
+                document.getElementById('newProductName').value = '';
+                document.getElementById('newProductError').textContent = '';
+                setTimeout(() => document.getElementById('newProductName').focus(), 300);
+            }
+            
+            // 新增：隐藏添加商品模态框
+            function hideAddProductModal() {
+                document.getElementById('addProductModal').classList.remove('active');
+            }
+            
+            // 显示初始编号设置模态框
+            function showInitialNumberModal() {
+                const selectedCustomer = customerSelect.value;
+                if (!selectedCustomer) return;
+                
+                document.getElementById('initialNumberModal').classList.add('active');
+                document.getElementById('currentCustomerName').textContent = selectedCustomer;
+                document.getElementById('initialNumberInput').value = customerLastOrderNumbers[selectedCustomer] || "000000";
+                document.getElementById('initialNumberError').textContent = '';
+                setTimeout(() => document.getElementById('initialNumberInput').focus(), 300);
+            }
+            
+            // 隐藏初始编号设置模态框
+            function hideInitialNumberModal() {
+                document.getElementById('initialNumberModal').classList.remove('active');
+            }
+            
+            // 设置默认日期
+            function setDefaultDate() {
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('shippingDate').value = today;
+            }
+            
+            // 保存发货数据
+            function saveDataToExcel(formData) {
+                console.log('要保存到发货表的数据：', formData);
+                
+                try {
+                    let savedData = JSON.parse(localStorage.getItem(SHIPPING_DATA_KEY)) || [];
+                    savedData.push(formData);
+                    localStorage.setItem(SHIPPING_DATA_KEY, JSON.stringify(savedData));
+                    
+                    const customer = formData.customerName;
+                    customerLastOrderNumbers[customer] = formData.orderNumber;
+                    saveCustomerLastOrderNumbers();
+                    
+                    console.log('数据已保存，订单编号已更新');
+                } catch (error) {
+                    console.error('保存数据时出错：', error);
+                }
+            }
+            
+            // 显示成功消息
+            function showSuccessMessage() {
+                const successMessage = document.createElement('div');
+                successMessage.className = 'success-message';
+                successMessage.innerHTML = `
+                    <i class="fas fa-check-circle"></i>
+                    <h3>提交成功！</h3>
+                    <p>数据已保存到发货表，正在准备打印...</p>
+                `;
+                
+                document.body.appendChild(successMessage);
+                
+                setTimeout(function() {
+                    successMessage.remove();
+                }, 3000);
+            }
+            
+            // 表单验证
+            function validateForm() {
+                let isValid = true;
+                const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+                
+                inputs.forEach(input => {
+                    if (!validateField(input)) {
+                        isValid = false;
+                    }
+                });
+                
+                return isValid;
+            }
+            
+            // 单个字段验证
+            function validateField(field) {
+                const errorElement = document.getElementById(`${field.id}Error`);
+                
+                if (!field.value.trim()) {
+                    showError(field, errorElement, '此字段为必填项');
+                    return false;
+                }
+                
+                switch(field.id) {
+                    case 'quantity':
+                        const quantity = parseInt(field.value);
+                        if (isNaN(quantity) || quantity <= 0 || !Number.isInteger(quantity)) {
+                            showError(field, errorElement, '请输入有效的正整数');
+                            return false;
+                        }
+                        break;
+                }
+                
+                field.classList.remove('error');
+                if (errorElement) {
+                    errorElement.textContent = '';
+                }
+                return true;
+            }
+            
+            // 显示错误消息
+            function showError(field, errorElement, message) {
+                field.classList.add('error');
+                if (errorElement) {
+                    errorElement.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+                }
+            }
+            
+            // 设置事件监听
+            function setupEventListeners() {
+                // 客户选择变化事件
+                customerSelect.addEventListener('change', function() {
+                    generateOrderNumber();
+                    updateCustomerActionButtonsState();
+                });
+                
+                // 新增：商品选择变化事件
+                productSelect.addEventListener('change', function() {
+                    updateProductActionButtonsState();
+                });
+                
+                // 客户管理按钮事件
+                document.getElementById('addCustomerBtn').addEventListener('click', showAddCustomerModal);
+                document.getElementById('deleteCustomerBtn').addEventListener('click', deleteSelectedCustomer);
+                document.getElementById('setInitialNumberBtn').addEventListener('click', showInitialNumberModal);
+                
+                // 新增：商品管理按钮事件
+                document.getElementById('addProductBtn').addEventListener('click', showAddProductModal);
+                document.getElementById('deleteProductBtn').addEventListener('click', deleteSelectedProduct);
+                
+                // 添加客户模态框事件
+                document.getElementById('closeCustomerModalBtn').addEventListener('click', hideAddCustomerModal);
+                document.getElementById('cancelAddCustomerBtn').addEventListener('click', hideAddCustomerModal);
+                document.getElementById('confirmAddCustomerBtn').addEventListener('click', function() {
+                    addCustomer(document.getElementById('newCustomerName').value);
+                });
+                
+                // 新增：添加商品模态框事件
+                document.getElementById('closeProductModalBtn').addEventListener('click', hideAddProductModal);
+                document.getElementById('cancelAddProductBtn').addEventListener('click', hideAddProductModal);
+                document.getElementById('confirmAddProductBtn').addEventListener('click', function() {
+                    addProduct(document.getElementById('newProductName').value);
+                });
+                
+                // 初始编号模态框事件
+                document.getElementById('closeInitialNumberModalBtn').addEventListener('click', hideInitialNumberModal);
+                document.getElementById('cancelInitialNumberBtn').addEventListener('click', hideInitialNumberModal);
+                document.getElementById('confirmInitialNumberBtn').addEventListener('click', function() {
+                    const selectedCustomer = customerSelect.value;
+                    const initialNumber = document.getElementById('initialNumberInput').value;
+                    setCustomerInitialNumber(selectedCustomer, initialNumber);
+                });
+                
+                // 点击模态框外部关闭
+                document.getElementById('addCustomerModal').addEventListener('click', function(e) {
+                    if (e.target === this) hideAddCustomerModal();
+                });
+                
+                document.getElementById('addProductModal').addEventListener('click', function(e) {
+                    if (e.target === this) hideAddProductModal();
+                });
+                
+                document.getElementById('initialNumberModal').addEventListener('click', function(e) {
+                    if (e.target === this) hideInitialNumberModal();
+                });
+                
+                // 输入验证事件
+                const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+                inputs.forEach(input => {
+                    input.addEventListener('blur', function() {
+                        validateField(this);
+                    });
+                    
+                    input.addEventListener('input', function() {
+                        this.classList.remove('error');
+                        const errorElement = document.getElementById(`${this.id}Error`);
+                        if (errorElement) {
+                            errorElement.textContent = '';
+                        }
+                    });
+                });
+                
+                // 表单提交事件
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    if (validateForm()) {
+                        const formData = {
+                            orderNumber: orderNumberInput.value,
+                            customerName: customerSelect.value,
+                            productName: productSelect.value,
+                            quantity: parseInt(document.getElementById('quantity').value),
+                            shippingDate: document.getElementById('shippingDate').value,
+                            remarks: document.getElementById('remarks').value || ''
+                        };
+                        
+                        saveDataToExcel(formData);
+                        showSuccessMessage();
+                        
+                        setTimeout(function() {
+                            window.print();
+                        }, 1500);
+                    }
+                });
+                
+                // 打印样式调整
+                window.addEventListener('beforeprint', function() {
+                    const printStyle = document.createElement('style');
+                    printStyle.innerHTML = `
+                        @media print {
+                            body {
+                                background: white;
+                                display: block;
+                                padding: a0;
+                            }
+                            
+                            .form-container {
+                                box-shadow: none;
+                                max-width: 100%;
+                            }
+                            
+                            .success-message, .modal-overlay {
+                                display: none;
+                            }
+                            
+                            .submit-btn, .management-group, .text-sm.text-gray-500 {
+                                display: none;
+                            }
+                        }
+                    `;
+                    document.head.appendChild(printStyle);
+                    
+                    setTimeout(() => document.head.removeChild(printStyle), 0);
+                });
+            }
+            
+            // 启动应用
+            initApp();
+        });
+    </script>
+</body>
+</html>
